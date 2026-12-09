@@ -217,14 +217,23 @@ muscle_mummy/                 ← git repo root AND the Expo app (no subfolder)
 
 ## Progress Tracker
 
-| Milestone | Status |
-|---|---|
-| M0 Scaffold & Git | ☐ |
-| M1 Look & Feel | ☐ |
-| M2 Core Logic & Store | ☐ |
-| M3 Plans | ☐ |
-| M4 Player & Watch Tracking | ☐ |
-| M5 Today & Celebrations | ☐ |
-| M6 Day History & Progress | ☐ |
-| M7 Notifications & Settings | ☐ |
-| M8 Polish & QA | ☐ |
+All milestones were built in one pass on 2026-12-09. Automated checks pass: `npm test` (50 tests), `npm run typecheck`, `npx expo-doctor` (20/20), and an Android bundle export. **Phone testing in Expo Go is still to do.**
+
+| Milestone | Built | Phone-tested |
+|---|---|---|
+| M0 Scaffold & Git | ✅ | ☐ |
+| M1 Look & Feel | ✅ | ☐ |
+| M2 Core Logic & Store | ✅ | ☐ |
+| M3 Plans | ✅ | ☐ |
+| M4 Player & Watch Tracking | ✅ | ☐ |
+| M5 Today & Celebrations | ✅ | ☐ |
+| M6 Day History & Progress | ✅ | ☐ |
+| M7 Notifications & Settings | ✅ | ☐ |
+| M8 Polish & QA | ✅ (README) | ☐ (PRD §11 checklist) |
+
+### Differences from the plan
+- Screens live in `src/app/` (the SDK 58 convention) instead of `app/`.
+- Plan sub-screens are under `src/app/plans/` (`/plans/new`, `/plans/library`, …) so they don't clash with the Plan tab's `/plan` route.
+- Small shared components are grouped in `src/components/ui.tsx`.
+- Extra dev tool: **Complete next video now** in Settings → Debug, to test celebrations and streaks without watching 90% of a video.
+- Doing a second plan video on the same day shows a smaller "Bonus round" celebration (kind `extra`).

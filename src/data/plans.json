@@ -1,0 +1,9 @@
+[
+  {
+    "id": "starter",
+    "name": "Starter Plan",
+    "videos": [
+      { "url": "https://www.youtube.com/watch?v=zTgUQKVR740" }
+    ]
+  }
+]
