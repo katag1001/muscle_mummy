@@ -20,13 +20,6 @@ beforeEach(() => {
 });
 
 describe('store flow', () => {
-  it('starter template creates the test video plan', () => {
-    const id = s().createPlanFromTemplate('starter')!;
-    const plan = s().plans.find((p) => p.id === id)!;
-    expect(plan.videos[0].youtubeId).toBe('zTgUQKVR740');
-    expect(s().activePlanId).toBe(id);
-  });
-
   it('daily → extra → plan complete; rewatch adds minutes only', () => {
     const id = s().createPlanFromLinks('Three', [
       'https://youtu.be/aaaaaaaaaaa',

@@ -1,4 +1,7 @@
-import templates from '@/data/plans.json';
+import rawTemplates from '@/data/plans.json';
+import type { PlanTemplate } from '@/store/types';
+
+const templates = rawTemplates as PlanTemplate[];
 import { parseYouTubeId, splitLinks } from '@/lib/youtube';
 
 const ID = 'zTgUQKVR740';
