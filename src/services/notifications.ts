@@ -8,7 +8,8 @@ import { isRestDay, todayStatus } from '@/lib/days';
 import { getActivePlan, useStore } from '@/store/store';
 
 const CHANNEL = 'workouts';
-const DAYS_AHEAD = 7;
+// Far enough ahead that reminders keep coming even if the app isn't opened for weeks.
+const DAYS_AHEAD = 30;
 
 export function configureNotifications() {
   Notifications.setNotificationHandler({
@@ -57,7 +58,7 @@ const realTime = (key: string, time: string) => addDays(atTime(key, time), -getD
 let chain: Promise<void> = Promise.resolve();
 
 /**
- * Replaces all scheduled notifications with a rolling 7-day schedule:
+ * Replaces all scheduled notifications with a rolling 30-day schedule:
  * a reminder and (optionally) an evening nudge per workout day, none on rest days,
  * none today once the workout is done, none without an active plan.
  */
@@ -113,12 +114,14 @@ export function scheduleKey(): string {
   ]);
 }
 
-export async function sendTestNotification() {
-  await ensurePermission();
+/** Fires a sample reminder in 10 seconds (time to lock the phone). Returns false without permission. */
+export async function sendTestNotification(): Promise<boolean> {
+  if (!(await ensurePermission())) return false;
   await Notifications.scheduleNotificationAsync({
     content: { ...copy.notifReminder(Date.now()), data: { url: '/' } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 10, channelId: CHANNEL },
   });
+  return true;
 }
 
 export async function listScheduled(): Promise<string[]> {

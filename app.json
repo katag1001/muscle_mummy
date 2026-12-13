@@ -37,6 +37,24 @@
           "color": "#111111"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "55ec272d-a833-4d9d-9e5a-f71ad14dc3bf"
+      }
+    },
+    "owner": "kahg1001",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/55ec272d-a833-4d9d-9e5a-f71ad14dc3bf"
+    },
+    "ios": {}
   }
 }

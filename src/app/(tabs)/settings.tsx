@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { Button, Card, IconButton, Screen, SectionHeader } from '@/components/ui';
 import { formatTime, parseTime } from '@/lib/dates';
-import { ensurePermission, getPermissionStatus } from '@/services/notifications';
+import { ensurePermission, getPermissionStatus, listScheduled, sendTestNotification } from '@/services/notifications';
 import { useStore } from '@/store/store';
 import { colors, radius, space, text } from '@/theme/tokens';
 
@@ -35,6 +35,23 @@ export default function SettingsScreen() {
         ? settings.restWeekdays.filter((x) => x !== d)
         : [...settings.restWeekdays, d],
     });
+
+  const sendTest = async () => {
+    const ok = await sendTestNotification();
+    setPerm(await getPermissionStatus());
+    Alert.alert(
+      ok ? 'On its way' : 'Notifications are off',
+      ok ? 'A sample reminder will pop up in 10 seconds. Lock your phone to see it like the real thing.' : 'Allow notifications first.'
+    );
+  };
+
+  const showUpcoming = async () => {
+    const list = await listScheduled();
+    Alert.alert(
+      `${list.length} reminder${list.length === 1 ? '' : 's'} scheduled`,
+      list.length ? list.slice(0, 10).join('\n') + (list.length > 10 ? `\n…and ${list.length - 10} more` : '') : 'None yet. Do you have an active plan and notifications allowed?'
+    );
+  };
 
   const confirmReset = () =>
     Alert.alert('Reset all progress?', 'This deletes your plans, streaks, minutes and history.', [
@@ -114,6 +131,11 @@ export default function SettingsScreen() {
               }}
             />
           )}
+        </View>
+        <View style={styles.divider} />
+        <View style={[styles.row, { gap: space.sm, paddingVertical: space.xs }]}>
+          <Button label="Test" variant="outline" icon="bell" style={{ flex: 1, height: 40 }} onPress={sendTest} />
+          <Button label="Upcoming" variant="outline" icon="list" style={{ flex: 1, height: 40 }} onPress={showUpcoming} />
         </View>
       </Card>
 

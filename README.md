@@ -12,6 +12,29 @@ npx expo start          # scan the QR code with Expo Go (Android)
 npx expo start --tunnel # if the phone can't reach your PC
 ```
 
+## Install it on the phone (EAS)
+
+The app is an installable APK built by EAS. It gets over-the-air updates from the `preview` channel.
+
+```bash
+npx eas-cli@latest build -p android --profile preview   # build the APK (only needed again after native changes)
+```
+
+Open the build link on the phone to install it.
+
+## Publishing changes over the air
+
+For any JS change, including new plans in `src/data/plans.json`:
+
+```bash
+npm test && npm run typecheck
+npx eas-cli@latest update --channel preview --environment preview --message "Added 30-day pilates"
+```
+
+The phone downloads the update when the app opens and applies it on the next launch. Close and reopen the app, sometimes twice.
+
+**You need a new APK build instead** when you add a library with native code, change native config in `app.json` (plugins, permissions, icon, splash), or upgrade the Expo SDK. Also bump `version` in `app.json` at the same time, because `runtimeVersion` follows it. That stops new updates being sent to old APKs that can't run them.
+
 ## Checks
 
 ```bash
@@ -45,9 +68,13 @@ The originals are in `assets/source-images/`. To rebuild the transparent PNGs, a
 npm run assets
 ```
 
-## Testing multi-day behaviour
+## Testing reminders and updates
 
-In development builds, **Settings → Debug** lets you shift "today" by ±1 day, complete the next video instantly, send a test notification and list scheduled reminders.
+**Settings → Reminders** has two buttons:
+- **Test** sends a sample reminder 10 seconds later.
+- **Upcoming** lists the scheduled reminders. The app keeps a rolling 30 days of them, refreshed every time it opens.
+
+To try the "Fresh update ready" banner, install the preview APK and open it once. Then publish an update with `eas update`, and close and reopen the app. The update downloads in the background and the banner appears. Tap it to restart into the new version. The banner never shows in Expo Go or `expo start`.
 
 ## Project layout
 

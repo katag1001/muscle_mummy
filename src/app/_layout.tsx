@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { UpdateBanner } from '@/components/UpdateBanner';
 import { useAppLifecycle } from '@/hooks/useAppLifecycle';
 import { useStore } from '@/store/store';
 import { colors } from '@/theme/tokens';
@@ -46,6 +47,7 @@ export default function RootLayout() {
         <Stack.Screen name="plans/edit" />
         <Stack.Screen name="plans/swap/[slotId]" options={{ presentation: 'modal' }} />
       </Stack>
+      <UpdateBanner />
     </SafeAreaProvider>
   );
 }
