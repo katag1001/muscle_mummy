@@ -46,6 +46,7 @@ export default function RootLayout() {
         <Stack.Screen name="plans/links" />
         <Stack.Screen name="plans/edit" />
         <Stack.Screen name="plans/swap/[slotId]" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="activity/new" options={{ presentation: 'modal' }} />
       </Stack>
       <UpdateBanner />
     </SafeAreaProvider>

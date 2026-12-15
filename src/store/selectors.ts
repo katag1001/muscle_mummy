@@ -4,7 +4,7 @@ import { didWorkout, isFixedRestDay, latestMissed, todayStatus } from '@/lib/day
 import { nextVideo, nextVideoIndex, planProgress } from '@/lib/plan';
 import { bestStreak, currentStreak, totalMinutes, workoutsCompleted } from '@/lib/stats';
 import { useClock, useStore } from './store';
-import type { DateKey, Plan, TodayStatus } from './types';
+import type { Activity, DateKey, Plan, TodayStatus } from './types';
 
 export const useToday = () => useClock((s) => s.today);
 
@@ -32,15 +32,28 @@ export function useStats() {
   const status = useTodayStatus();
   const dayLog = useStore((s) => s.dayLog);
   const sessions = useStore((s) => s.sessions);
+  const activities = useStore((s) => s.activities);
   const firstUseDate = useStore((s) => s.firstUseDate);
   return useMemo(
     () => ({
       currentStreak: currentStreak(dayLog, status, today, firstUseDate),
       bestStreak: bestStreak(dayLog, status, today),
-      totalMinutes: totalMinutes(sessions),
+      totalMinutes: totalMinutes(sessions, activities),
       workoutsCompleted: workoutsCompleted(dayLog, status, today),
     }),
-    [dayLog, sessions, status, today, firstUseDate]
+    [dayLog, sessions, activities, status, today, firstUseDate]
+  );
+}
+
+/** Logged exercise, newest first. */
+export function useRecentActivities(limit = 10): Activity[] {
+  const activities = useStore((s) => s.activities);
+  return useMemo(
+    () =>
+      [...activities]
+        .sort((a, b) => (a.date === b.date ? (a.createdAt < b.createdAt ? 1 : -1) : a.date < b.date ? 1 : -1))
+        .slice(0, limit),
+    [activities, limit]
   );
 }
 

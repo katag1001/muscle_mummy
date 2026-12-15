@@ -28,10 +28,11 @@ const done = (date: string, rewatch = false): WatchSession => ({
 });
 
 const base = (over: Partial<AppData> = {}): AppData => ({
-  schemaVersion: 1,
+  schemaVersion: 2,
   plans: [plan('2026-12-01T09:00:00')],
   activePlanId: 'p1',
   sessions: [],
+  activities: [],
   dayLog: {},
   manualRestDates: [],
   lastClosedDate: null,

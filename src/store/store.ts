@@ -12,6 +12,8 @@ import { isComplete, totalSeconds } from '@/lib/watchTracking';
 import { parseYouTubeId } from '@/lib/youtube';
 import { CURRENT_SCHEMA_VERSION, migrate } from './migrations';
 import type {
+  Activity,
+  ActivityType,
   AppData,
   CompletionResult,
   Plan,
@@ -34,6 +36,7 @@ export const initialData = (): AppData => ({
   plans: [],
   activePlanId: null,
   sessions: [],
+  activities: [],
   dayLog: {},
   manualRestDates: [],
   lastClosedDate: null,
@@ -42,6 +45,8 @@ export const initialData = (): AppData => ({
   dismissedMissedDate: null,
   debugDayOffset: 0,
 });
+
+export const MAX_ACTIVITY_MINUTES = 600;
 
 export const PLAN_TEMPLATES = templates as PlanTemplate[];
 
@@ -59,6 +64,9 @@ type Actions = {
   startOrResumeSession: (planId: string, slotId: string) => WatchSession | null;
   recordProgress: (sessionId: string, ranges: Range[], lastPositionSec: number, durationSec: number | null) => void;
   completeSession: (sessionId: string) => CompletionResult | null;
+  /** Logs exercise done outside the plan. Returns null unless minutes rounds to 1–600. */
+  logActivity: (input: { type: ActivityType; minutes: number; date?: string; note?: string | null }) => Activity | null;
+  removeActivity: (id: string) => void;
   markRestToday: () => void;
   undoRestToday: () => void;
   closeOutPastDays: () => void;
@@ -259,6 +267,23 @@ export const useStore = create<Store>()(
           return { ...base, kind: 'daily' };
         },
 
+        logActivity: ({ type, minutes, date, note }) => {
+          const m = Math.round(minutes);
+          if (!Number.isFinite(m) || m < 1 || m > MAX_ACTIVITY_MINUTES) return null;
+          const activity: Activity = {
+            id: uuid(),
+            date: date ?? todayKey(),
+            type,
+            minutes: m,
+            note: note?.trim() || null,
+            createdAt: now().toISOString(),
+          };
+          set((s) => ({ activities: [...s.activities, activity] }));
+          return activity;
+        },
+
+        removeActivity: (id) => set((s) => ({ activities: s.activities.filter((a) => a.id !== id) })),
+
         markRestToday: () => {
           const t = todayKey();
           set((s) => (s.manualRestDates.includes(t) ? s : { manualRestDates: [...s.manualRestDates, t] }));
@@ -315,6 +340,7 @@ export const useStore = create<Store>()(
         plans: s.plans,
         activePlanId: s.activePlanId,
         sessions: s.sessions,
+        activities: s.activities,
         dayLog: s.dayLog,
         manualRestDates: s.manualRestDates,
         lastClosedDate: s.lastClosedDate,

@@ -103,6 +103,14 @@ export default function TodayScreen() {
         </Card>
       )}
 
+      <Button
+        label="Log other exercise"
+        variant="text"
+        icon="plus"
+        onPress={() => router.push('/activity/new')}
+        style={{ alignSelf: 'center', marginTop: space.sm }}
+      />
+
       {plan && view.status !== 'no-plan' && (
         <Card style={{ marginTop: space.md }} onPress={() => router.navigate('/plan')}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.sm }}>

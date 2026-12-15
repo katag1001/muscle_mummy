@@ -1,4 +1,4 @@
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 /**
  * Upgrades saved data from older versions. Add a case per version bump, e.g.
@@ -6,8 +6,10 @@ export const CURRENT_SCHEMA_VERSION = 1;
  */
 export function migrate(persisted: unknown, version: number) {
   const state = (persisted ?? {}) as Record<string, unknown>;
-  if (version < 1) {
-    // No earlier versions exist yet.
+  let next = state;
+  if (version < 2) {
+    // v2: exercise logged by hand.
+    next = { ...next, activities: Array.isArray(next.activities) ? next.activities : [] };
   }
-  return { ...state, schemaVersion: CURRENT_SCHEMA_VERSION } as never;
+  return { ...next, schemaVersion: CURRENT_SCHEMA_VERSION } as never;
 }

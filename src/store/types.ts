@@ -46,6 +46,18 @@ export type WatchSession = {
   updatedAt: string;
 };
 
+export type ActivityType = 'walk' | 'run' | 'swim' | 'cycle' | 'yoga' | 'gym' | 'sport' | 'other';
+
+/** Exercise logged by hand, outside the plan. Adds minutes only; never affects streaks. */
+export type Activity = {
+  id: string;
+  date: DateKey;
+  type: ActivityType;
+  minutes: number;
+  note: string | null;
+  createdAt: string;
+};
+
 export type DayStatus = 'done' | 'rest' | 'missed' | 'no-plan';
 export type DayRecord = { date: DateKey; status: DayStatus };
 
@@ -66,6 +78,7 @@ export type AppData = {
   plans: Plan[];
   activePlanId: string | null;
   sessions: WatchSession[];
+  activities: Activity[];
   dayLog: Record<DateKey, DayRecord>;
   manualRestDates: DateKey[];
   lastClosedDate: DateKey | null;

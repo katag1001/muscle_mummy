@@ -1,4 +1,4 @@
-import type { DateKey, DayRecord, TodayStatus, WatchSession } from '@/store/types';
+import type { Activity, DateKey, DayRecord, TodayStatus, WatchSession } from '@/store/types';
 import { addDaysKey } from './dates';
 
 type Log = Record<DateKey, DayRecord>;
@@ -36,7 +36,11 @@ export function bestStreak(dayLog: Log, today: TodayStatus, todayKey: DateKey): 
 
 export const totalWatchedSec = (sessions: WatchSession[]) => sessions.reduce((s, x) => s + x.watchedSec, 0);
 
-export const totalMinutes = (sessions: WatchSession[]) => Math.floor(totalWatchedSec(sessions) / 60);
+export const activityMinutes = (activities: Activity[]) => activities.reduce((s, a) => s + a.minutes, 0);
+
+/** Plan video time plus exercise logged by hand. */
+export const totalMinutes = (sessions: WatchSession[], activities: Activity[] = []) =>
+  Math.floor(totalWatchedSec(sessions) / 60) + activityMinutes(activities);
 
 export function workoutsCompleted(dayLog: Log, today: TodayStatus, todayKey: DateKey): number {
   const past = Object.values(dayLog).filter((r) => r.date < todayKey && r.status === 'done').length;
