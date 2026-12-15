@@ -28,8 +28,10 @@ For any JS change, including new plans in `src/data/plans.json`:
 
 ```bash
 npm test && npm run typecheck
-npx eas-cli@latest update --channel preview --environment preview --message "Added 30-day pilates"
+npx eas-cli@latest update --channel preview --environment preview --platform android --message "Added 30-day pilates" --non-interactive
 ```
+
+The app is mobile only (no web). Always pass `--platform android`: without it EAS also tries a web export, which fails because `react-native-web` isn't installed. The update is bundled straight from the working folder, so there's no need to commit first.
 
 The phone downloads the update when the app opens and applies it on the next launch. Close and reopen the app, sometimes twice.
 

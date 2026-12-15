@@ -1,15 +1,17 @@
 import { Feather } from '@expo/vector-icons';
+import { format } from 'date-fns';
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { DatePickerMonth } from '@/components/DatePickerMonth';
 import { TextField } from '@/components/TextField';
 import { Button, Card, Screen, SectionHeader } from '@/components/ui';
 import { ACTIVITY_TYPES, MINUTE_PRESETS, parseMinutes } from '@/lib/activities';
-import { addDaysKey } from '@/lib/dates';
+import { addDaysKey, fromDateKey } from '@/lib/dates';
 import { useToday } from '@/store/selectors';
 import { MAX_ACTIVITY_MINUTES, useStore } from '@/store/store';
-import type { ActivityType } from '@/store/types';
+import type { ActivityType, DateKey } from '@/store/types';
 import { colors, radius, space, text } from '@/theme/tokens';
 
 export default function LogActivityScreen() {
@@ -17,8 +19,9 @@ export default function LogActivityScreen() {
   const logActivity = useStore((s) => s.logActivity);
   const [type, setType] = useState<ActivityType | null>(null);
   const [minutesText, setMinutesText] = useState('');
-  const [day, setDay] = useState<'today' | 'yesterday'>('today');
-  const [note, setNote] = useState('');
+  const [name, setName] = useState('');
+  const [when, setWhen] = useState<'today' | 'pick'>('today');
+  const [picked, setPicked] = useState<DateKey>(() => addDaysKey(today, -1));
 
   const minutes = parseMinutes(minutesText);
   const tooLong = minutes !== null && minutes > MAX_ACTIVITY_MINUTES;
@@ -26,8 +29,8 @@ export default function LogActivityScreen() {
 
   const save = () => {
     if (!canSave) return;
-    const date = day === 'today' ? today : addDaysKey(today, -1);
-    if (!logActivity({ type, minutes, date, note })) return;
+    const date = when === 'today' ? today : picked;
+    if (!logActivity({ type, minutes, date, name })) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     router.back();
   };
@@ -51,12 +54,26 @@ export default function LogActivityScreen() {
               onPress={() => setType(t.type)}
               style={[styles.typeChip, on && styles.on]}
             >
-              <Feather name={t.icon} size={18} color={on ? colors.white : colors.black} />
-              <Text style={[text.h3, { fontSize: 14, color: on ? colors.white : colors.black }]}>{t.label}</Text>
+              <View style={styles.typeContent}>
+                <Feather name={t.icon} size={18} color={on ? colors.white : colors.black} />
+                <Text style={[text.h3, styles.typeLabel, { color: on ? colors.white : colors.black }]}>{t.label}</Text>
+              </View>
             </Pressable>
           );
         })}
       </View>
+      {type === 'other' && (
+        <View style={{ marginTop: space.md }}>
+          <TextField
+            label="What was it?"
+            value={name}
+            onChangeText={setName}
+            placeholder="e.g. Paddleboarding"
+            autoCapitalize="sentences"
+            maxLength={40}
+          />
+        </View>
+      )}
 
       <SectionHeader dense title="How long?" />
       <View style={[styles.wrap, { marginBottom: space.md }]}>
@@ -91,36 +108,33 @@ export default function LogActivityScreen() {
 
       <SectionHeader dense title="When?" />
       <Card style={styles.segment}>
-        {(['today', 'yesterday'] as const).map((d) => {
-          const on = day === d;
+        {(['today', 'pick'] as const).map((w) => {
+          const on = when === w;
           return (
             <Pressable
-              key={d}
+              key={w}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
-              onPress={() => setDay(d)}
+              onPress={() => setWhen(w)}
               style={[styles.segmentItem, on && styles.on]}
             >
+              {w === 'pick' && (
+                <Feather name="calendar" size={14} color={on ? colors.white : colors.black} style={{ marginRight: space.xs }} />
+              )}
               <Text style={[text.h3, { fontSize: 14, color: on ? colors.white : colors.black }]}>
-                {d === 'today' ? 'Today' : 'Yesterday'}
+                {w === 'today' ? 'Today' : on ? format(fromDateKey(picked), 'EEE d MMM') : 'Pick a date'}
               </Text>
             </Pressable>
           );
         })}
       </Card>
+      {when === 'pick' && (
+        <View style={{ marginTop: space.md }}>
+          <DatePickerMonth value={picked} maxDate={today} onChange={setPicked} />
+        </View>
+      )}
 
-      <View style={{ marginTop: space.md }}>
-        <TextField
-          label="Note (optional)"
-          value={note}
-          onChangeText={setNote}
-          placeholder="e.g. Park walk with the pram"
-          autoCapitalize="sentences"
-          maxLength={120}
-        />
-      </View>
-
-      <Button label="Save" icon="check" onPress={save} disabled={!canSave} />
+      <Button label="Save" icon="check" onPress={save} disabled={!canSave} style={{ marginTop: space.lg }} />
     </Screen>
   );
 }
@@ -130,14 +144,17 @@ const styles = StyleSheet.create({
   typeChip: {
     width: '23%',
     flexGrow: 1,
-    aspectRatio: 1,
+    paddingVertical: space.md,
+    paddingHorizontal: space.xs,
     borderRadius: radius.tile,
     borderWidth: 1.5,
     borderColor: colors.black,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.xs,
   },
+  /** Icon + label as one block, so the tile's padding is equal above and below. */
+  typeContent: { alignItems: 'center', gap: space.xs },
+  typeLabel: { fontSize: 14, lineHeight: 18, includeFontPadding: false, textAlignVertical: 'center' },
   pill: {
     flexGrow: 1,
     height: 44,
@@ -150,5 +167,12 @@ const styles = StyleSheet.create({
   },
   on: { backgroundColor: colors.black },
   segment: { flexDirection: 'row', padding: space.xs, gap: space.xs },
-  segmentItem: { flex: 1, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  segmentItem: {
+    flex: 1,
+    flexDirection: 'row',
+    height: 44,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 });

@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Alert, Text, View } from 'react-native';
 import { CalendarMonth } from '@/components/CalendarMonth';
 import { Card, IconButton, ProgressBar, Screen, SectionHeader, StatTile } from '@/components/ui';
-import { activityMeta } from '@/lib/activities';
+import { activityLabel, activityMeta } from '@/lib/activities';
 import { fromDateKey } from '@/lib/dates';
 import { planProgress } from '@/lib/plan';
 import { useActivePlan, useRecentActivities, useStats } from '@/store/selectors';
@@ -71,8 +71,9 @@ export default function ProgressScreen() {
 function ActivityRow({ activity, divider }: { activity: Activity; divider: boolean }) {
   const removeActivity = useStore((s) => s.removeActivity);
   const meta = activityMeta(activity.type);
+  const label = activityLabel(activity);
   const confirmRemove = () =>
-    Alert.alert('Remove this entry?', `${meta.label}, ${activity.minutes} min will come off your total.`, [
+    Alert.alert('Remove this entry?', `${label}, ${activity.minutes} min will come off your total.`, [
       { text: 'Keep', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: () => removeActivity(activity.id) },
     ]);
@@ -86,13 +87,13 @@ function ActivityRow({ activity, divider }: { activity: Activity; divider: boole
       <Feather name={meta.icon} size={20} color={colors.black} />
       <View style={{ flex: 1 }}>
         <Text style={text.h3}>
-          {meta.label} · {activity.minutes} min
+          {label} · {activity.minutes} min
         </Text>
         <Text style={text.small} numberOfLines={1}>
-          {[format(fromDateKey(activity.date), 'EEE d MMM'), activity.note].filter(Boolean).join(' · ')}
+          {format(fromDateKey(activity.date), 'EEE d MMM')}
         </Text>
       </View>
-      <IconButton name="trash-2" size={16} label={`Remove ${meta.label}`} onPress={confirmRemove} />
+      <IconButton name="trash-2" size={16} label={`Remove ${label}`} onPress={confirmRemove} />
     </View>
   );
 }

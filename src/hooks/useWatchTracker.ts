@@ -11,8 +11,9 @@ const SAVE_MS = 5000;
 /**
  * Polls the YouTube player about once a second while it's playing, adds genuinely
  * watched seconds to the session, saves regularly, and fires onComplete once at 90%.
+ * onEnded fires when the video plays to its end (after a final progress check).
  */
-export function useWatchTracker(session: WatchSession | null, onComplete: () => void) {
+export function useWatchTracker(session: WatchSession | null, onComplete: () => void, onEnded?: () => void) {
   const playerRef = useRef<YoutubeIframeRef | null>(null);
   const tracker = useRef<TrackerState>({ ranges: session?.watchedRanges ?? [], lastPos: null });
   const posRef = useRef(session?.lastPositionSec ?? 0);
@@ -22,7 +23,11 @@ export function useWatchTracker(session: WatchSession | null, onComplete: () => 
   const lastSave = useRef(Date.now());
   const completed = useRef(false);
   const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+  const onEndedRef = useRef(onEnded);
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+    onEndedRef.current = onEnded;
+  });
 
   const [watchedSec, setWatchedSec] = useState(() => totalSeconds(session?.watchedRanges ?? []));
   const [durationSec, setDurationSec] = useState<number | null>(session?.durationSec ?? null);
@@ -72,7 +77,16 @@ export function useWatchTracker(session: WatchSession | null, onComplete: () => 
   }, []);
 
   const onChangeState = useCallback(
-    (state: string) => {
+    async (state: string) => {
+      if (state === 'ended') {
+        // Count the last second or so before stopping, so 90% is reached if it should be.
+        await tick();
+        stop();
+        save();
+        checkComplete();
+        onEndedRef.current?.();
+        return;
+      }
       if (state === 'playing') {
         if (!timer.current) {
           tracker.current = resetAnchor(tracker.current);
@@ -84,7 +98,7 @@ export function useWatchTracker(session: WatchSession | null, onComplete: () => 
         save();
       }
     },
-    [tick, stop, save]
+    [tick, stop, save, checkComplete]
   );
 
   const onReady = useCallback(async () => {

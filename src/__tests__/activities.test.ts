@@ -2,8 +2,9 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
 
-import { parseMinutes } from '@/lib/activities';
+import { activityLabel, parseMinutes } from '@/lib/activities';
 import { setDebugOffsetDays, todayKey } from '@/lib/clock';
+import { addDaysKey } from '@/lib/dates';
 import { todayStatus } from '@/lib/days';
 import { totalMinutes } from '@/lib/stats';
 import { CURRENT_SCHEMA_VERSION, migrate } from '@/store/migrations';
@@ -43,17 +44,34 @@ describe('parseMinutes', () => {
 
 describe('store: logged exercise', () => {
   it('logs, totals and removes', () => {
-    const a = s().logActivity({ type: 'walk', minutes: 40, note: '  park  ' });
+    const a = s().logActivity({ type: 'walk', minutes: 40 });
     expect(a).not.toBeNull();
     expect(a!.date).toBe(todayKey());
-    expect(a!.note).toBe('park');
-    s().logActivity({ type: 'swim', minutes: 20, note: '   ' });
+    expect(a!.name).toBeNull();
+    s().logActivity({ type: 'swim', minutes: 20, date: addDaysKey(todayKey(), -5) });
     expect(s().activities).toHaveLength(2);
-    expect(s().activities[1].note).toBeNull();
+    expect(s().activities[1].date).toBe(addDaysKey(todayKey(), -5));
     expect(totalMinutes(s().sessions, s().activities)).toBe(60);
 
     s().removeActivity(a!.id);
     expect(s().activities.map((x) => x.type)).toEqual(['swim']);
+  });
+
+  it('keeps a typed name only for "other"', () => {
+    const o = s().logActivity({ type: 'other', minutes: 30, name: '  Paddleboarding ' });
+    expect(o!.name).toBe('Paddleboarding');
+    expect(activityLabel(o!)).toBe('Paddleboarding');
+    const blank = s().logActivity({ type: 'other', minutes: 30, name: '  ' });
+    expect(blank!.name).toBeNull();
+    expect(activityLabel(blank!)).toBe('Other');
+    const walk = s().logActivity({ type: 'walk', minutes: 30, name: 'ignored' });
+    expect(walk!.name).toBeNull();
+    expect(activityLabel(walk!)).toBe('Walk');
+  });
+
+  it('rejects future dates', () => {
+    expect(s().logActivity({ type: 'run', minutes: 30, date: addDaysKey(todayKey(), 1) })).toBeNull();
+    expect(s().activities).toHaveLength(0);
   });
 
   it('rejects out-of-range minutes', () => {
@@ -82,5 +100,21 @@ describe('migrate', () => {
     expect(out.activities).toEqual([]);
     expect(out.sessions).toEqual([{ id: 'x' }]);
     expect(out.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+  });
+
+  it('v2 → v3 drops notes; an "other" note becomes its name', () => {
+    const out = migrate(
+      {
+        activities: [
+          { id: 'a', type: 'walk', minutes: 10, date: '2026-12-01', note: 'park', createdAt: '' },
+          { id: 'b', type: 'other', minutes: 20, date: '2026-12-02', note: ' Climbing ', createdAt: '' },
+          { id: 'c', type: 'other', minutes: 30, date: '2026-12-03', note: null, createdAt: '' },
+        ],
+      },
+      2
+    ) as unknown as { activities: Record<string, unknown>[] };
+    expect(out.activities.map((a) => a.name)).toEqual([null, 'Climbing', null]);
+    expect(out.activities.every((a) => !('note' in a))).toBe(true);
+    expect(out.activities[0].minutes).toBe(10);
   });
 });

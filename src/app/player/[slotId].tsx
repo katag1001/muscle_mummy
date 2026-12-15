@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import YoutubePlayer from 'react-native-youtube-iframe';
 import { ProgressRing } from '@/components/ProgressRing';
@@ -9,7 +9,7 @@ import { celebrate } from '@/lib/celebrate';
 import { copy } from '@/lib/copy';
 import { watchedRatio } from '@/lib/watchTracking';
 import { useStore } from '@/store/store';
-import type { WatchSession } from '@/store/types';
+import type { CompletionResult, WatchSession } from '@/store/types';
 import { colors, radius, space, text } from '@/theme/tokens';
 
 const fmt = (sec: number) => {
@@ -47,11 +47,25 @@ function Player({ session }: { session: WatchSession }) {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
+  // 90% quietly counts the workout; the celebration waits for the end of the video.
+  const pending = useRef<CompletionResult | null>(null);
+  const [counted, setCounted] = useState(false);
+
   const onComplete = useCallback(() => {
-    celebrate(useStore.getState().completeSession(session.id));
+    pending.current = useStore.getState().completeSession(session.id);
+    if (pending.current) setCounted(true);
   }, [session.id]);
 
-  const tracker = useWatchTracker(session, onComplete);
+  const onEnded = useCallback(() => {
+    const result = pending.current;
+    if (!result) return;
+    pending.current = null;
+    // Minutes as of the end, not as of 90%.
+    const watched = useStore.getState().sessions.find((x) => x.id === session.id)?.watchedSec ?? 0;
+    celebrate({ ...result, minutesAdded: Math.max(result.minutesAdded, Math.round(watched / 60)) });
+  }, [session.id]);
+
+  const tracker = useWatchTracker(session, onComplete, onEnded);
   const ratio = watchedRatio(tracker.watchedSec, tracker.durationSec);
   const playerWidth = width - space.lg * 2;
 
@@ -111,9 +125,15 @@ function Player({ session }: { session: WatchSession }) {
           <Text style={text.h3}>
             {fmt(tracker.watchedSec)} <Text style={text.small}>/ {tracker.durationSec ? fmt(tracker.durationSec) : '–:––'}</Text>
           </Text>
-          <Text style={[text.small, { marginTop: space.xs }]}>
-            Watch 90% to complete. Skipping ahead doesn’t count.
-          </Text>
+          {counted ? (
+            <Text style={[text.small, { marginTop: space.xs, color: colors.black }]}>
+              ✓ {session.isRewatch ? 'Minutes counted.' : 'Today’s workout is counted.'} Finish the video to celebrate!
+            </Text>
+          ) : (
+            <Text style={[text.small, { marginTop: space.xs }]}>
+              Watch 90% to complete. Skipping ahead doesn’t count.
+            </Text>
+          )}
           {session.isRewatch && (
             <Text style={[text.small, { marginTop: space.xs, color: colors.black }]}>
               Rewatching: minutes count, the plan doesn’t move.

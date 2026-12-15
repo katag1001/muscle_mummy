@@ -54,7 +54,8 @@ export type Activity = {
   date: DateKey;
   type: ActivityType;
   minutes: number;
-  note: string | null;
+  /** What the user typed for an "other" activity; null for every other type. */
+  name: string | null;
   createdAt: string;
 };
 

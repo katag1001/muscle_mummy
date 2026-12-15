@@ -64,8 +64,8 @@ type Actions = {
   startOrResumeSession: (planId: string, slotId: string) => WatchSession | null;
   recordProgress: (sessionId: string, ranges: Range[], lastPositionSec: number, durationSec: number | null) => void;
   completeSession: (sessionId: string) => CompletionResult | null;
-  /** Logs exercise done outside the plan. Returns null unless minutes rounds to 1–600. */
-  logActivity: (input: { type: ActivityType; minutes: number; date?: string; note?: string | null }) => Activity | null;
+  /** Logs exercise done outside the plan. Returns null unless minutes rounds to 1–600 and the date isn't in the future. */
+  logActivity: (input: { type: ActivityType; minutes: number; date?: string; name?: string | null }) => Activity | null;
   removeActivity: (id: string) => void;
   markRestToday: () => void;
   undoRestToday: () => void;
@@ -267,15 +267,17 @@ export const useStore = create<Store>()(
           return { ...base, kind: 'daily' };
         },
 
-        logActivity: ({ type, minutes, date, note }) => {
+        logActivity: ({ type, minutes, date, name }) => {
           const m = Math.round(minutes);
           if (!Number.isFinite(m) || m < 1 || m > MAX_ACTIVITY_MINUTES) return null;
+          const today = todayKey();
+          if (date && date > today) return null;
           const activity: Activity = {
             id: uuid(),
-            date: date ?? todayKey(),
+            date: date ?? today,
             type,
             minutes: m,
-            note: note?.trim() || null,
+            name: type === 'other' ? name?.trim() || null : null,
             createdAt: now().toISOString(),
           };
           set((s) => ({ activities: [...s.activities, activity] }));

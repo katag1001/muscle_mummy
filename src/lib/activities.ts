@@ -1,5 +1,5 @@
 import type { IconName } from '@/components/ui';
-import type { ActivityType } from '@/store/types';
+import type { Activity, ActivityType } from '@/store/types';
 
 export const ACTIVITY_TYPES: { type: ActivityType; label: string; icon: IconName }[] = [
   { type: 'walk', label: 'Walk', icon: 'map' },
@@ -16,6 +16,10 @@ export const MINUTE_PRESETS = [15, 30, 45, 60];
 
 export const activityMeta = (type: ActivityType) =>
   ACTIVITY_TYPES.find((t) => t.type === type) ?? ACTIVITY_TYPES[ACTIVITY_TYPES.length - 1];
+
+/** What to call an entry: the typed name for "other", otherwise the type's label. */
+export const activityLabel = (a: Pick<Activity, 'type' | 'name'>) =>
+  (a.type === 'other' && a.name) || activityMeta(a.type).label;
 
 /** Whole minutes from a text field, or null if it isn't a positive whole number. */
 export function parseMinutes(input: string): number | null {
